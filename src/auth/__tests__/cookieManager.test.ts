@@ -12,6 +12,7 @@ jest.mock('fs', () => {
     promises: {
       ...actualFs.promises,
       writeFile: jest.fn().mockResolvedValue(undefined),
+      chmod: jest.fn().mockResolvedValue(undefined),
       readFile: jest.fn().mockResolvedValue('[]'),
       unlink: jest.fn().mockResolvedValue(undefined),
     },
@@ -53,10 +54,8 @@ describe('CookieManager', () => {
       await manager.saveCookies(sampleCookies)
 
       expect(fs.mkdirSync).not.toHaveBeenCalled()
-      expect(fs.promises.writeFile).toHaveBeenCalledWith(
-        COOKIE_PATH,
-        JSON.stringify(sampleCookies, null, 2)
-      )
+      expect(fs.promises.writeFile).toHaveBeenCalledWith(COOKIE_PATH, JSON.stringify(sampleCookies, null, 2), { mode: 0o600 })
+      expect(fs.promises.chmod).toHaveBeenCalledWith(COOKIE_PATH, 0o600)
     })
 
     it('creates directory then writes file when directory does not exist', async () => {
@@ -64,11 +63,9 @@ describe('CookieManager', () => {
 
       await manager.saveCookies(sampleCookies)
 
-      expect(fs.mkdirSync).toHaveBeenCalledWith(COOKIE_DIR, { recursive: true })
-      expect(fs.promises.writeFile).toHaveBeenCalledWith(
-        COOKIE_PATH,
-        JSON.stringify(sampleCookies, null, 2)
-      )
+      expect(fs.mkdirSync).toHaveBeenCalledWith(COOKIE_DIR, { recursive: true, mode: 0o700 })
+      expect(fs.promises.writeFile).toHaveBeenCalledWith(COOKIE_PATH, JSON.stringify(sampleCookies, null, 2), { mode: 0o600 })
+      expect(fs.promises.chmod).toHaveBeenCalledWith(COOKIE_PATH, 0o600)
     })
   })
 

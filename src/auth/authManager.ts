@@ -7,7 +7,7 @@ import * as path from 'path'
 import * as os from 'os'
 import logger from '../utils/logger'
 
-dotenv.config()
+dotenv.config({ quiet: true })
 
 export class AuthManager {
   private browser: Browser | null
@@ -30,11 +30,11 @@ export class AuthManager {
       // Create directories if they don't exist
       if (!fs.existsSync(mcpDir)) {
         logger.info(`Creating directory: ${mcpDir}`)
-        fs.mkdirSync(mcpDir)
+        fs.mkdirSync(mcpDir, { mode: 0o700 })
       }
       if (!fs.existsSync(rednoteDir)) {
         logger.info(`Creating directory: ${rednoteDir}`)
-        fs.mkdirSync(rednoteDir)
+        fs.mkdirSync(rednoteDir, { mode: 0o700 })
       }
 
       cookiePath = path.join(rednoteDir, 'cookies.json')
@@ -77,7 +77,7 @@ export class AuthManager {
 
         // Navigate to explore page
         logger.info('Navigating to explore page')
-        await this.page.goto('https://www.xiaohongshu.com/explore', {
+        await this.page.goto('https://www.rednote.com/explore', {
           waitUntil: 'load',
           timeout: timeoutMs
         })
@@ -89,7 +89,8 @@ export class AuthManager {
           if (userSidebar) {
             isAlreadyLoggedIn = await this.page.evaluate(() => {
               const sidebarUser = document.querySelector('.user.side-bar-component .channel')
-              return sidebarUser?.textContent?.trim() === '我'
+              const text = sidebarUser?.textContent?.trim()
+              return text === '我' || text === 'Me'
             })
           }
         } catch (checkErr) {
@@ -120,7 +121,8 @@ export class AuthManager {
         await this.page.waitForFunction(
           () => {
             const el = document.querySelector('.user.side-bar-component .channel')
-            return el?.textContent?.trim() === '我'
+            const text = el?.textContent?.trim()
+            return text === '我' || text === 'Me'
           },
           { timeout: timeoutMs * 6 }
         )

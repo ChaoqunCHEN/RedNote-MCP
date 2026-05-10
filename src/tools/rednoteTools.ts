@@ -3,6 +3,7 @@ import { Browser, BrowserContext, Page } from 'rebrowser-playwright'
 import logger from '../utils/logger'
 import { GetNoteDetail, NoteDetail } from './noteDetail'
 import { BrowserFactory } from '../browser/browserFactory'
+import { assertSafeRedNoteUrl } from '../utils/urlSafety'
 
 export interface Note {
   title: string
@@ -53,10 +54,12 @@ export class RedNoteTools {
 
       // Check login status
       logger.info('Checking login status')
-      await this.page.goto('https://www.xiaohongshu.com')
+      await this.page.goto('https://www.rednote.com/explore')
+      await this.page.waitForSelector('.user.side-bar-component .channel', { timeout: 15000 }).catch(() => undefined)
       const isLoggedIn = await this.page.evaluate(() => {
         const sidebarUser = document.querySelector('.user.side-bar-component .channel')
-        return sidebarUser?.textContent?.trim() === '我'
+        const text = sidebarUser?.textContent?.trim()
+        return text === '我' || text === 'Me'
       })
 
       // If not logged in, perform login
@@ -107,8 +110,8 @@ export class RedNoteTools {
       return xhslinkMatch[1]
     }
 
-    // 匹配 https://www.xiaohongshu.com/ 开头的链接
-    const xiaohongshuRegex = /(https?:\/\/(?:www\.)?xiaohongshu\.com\/[^，\s]+)/i
+    // 匹配 https://www.xiaohongshu.com/ 或 https://www.rednote.com/ 开头的链接
+    const xiaohongshuRegex = /(https?:\/\/(?:www\.)?(?:xiaohongshu|rednote)\.com\/[^，\s]+)/i
     const xiaohongshuMatch = shareText.match(xiaohongshuRegex)
 
     if (xiaohongshuMatch && xiaohongshuMatch[1]) {
@@ -126,7 +129,7 @@ export class RedNoteTools {
 
       // Navigate to search page
       logger.info('Navigating to search page')
-      await this.page.goto(`https://www.xiaohongshu.com/search_result?keyword=${encodeURIComponent(keywords)}`)
+      await this.page.goto(`https://www.rednote.com/search_result?keyword=${encodeURIComponent(keywords)}`)
 
       // Wait for search results to load
       logger.info('Waiting for search results')
@@ -246,7 +249,7 @@ export class RedNoteTools {
       await this.initialize()
       if (!this.page) throw new Error('Page not initialized')
 
-      const actualURL = this.extractRedBookUrl(url)
+      const actualURL = assertSafeRedNoteUrl(this.extractRedBookUrl(url))
       await this.page.goto(actualURL)
       let note = await GetNoteDetail(this.page)
       note.url = url
@@ -266,7 +269,8 @@ export class RedNoteTools {
       await this.initialize()
       if (!this.page) throw new Error('Page not initialized')
 
-      await this.page.goto(url)
+      const actualURL = assertSafeRedNoteUrl(this.extractRedBookUrl(url))
+      await this.page.goto(actualURL)
 
       // Wait for comments to load
       logger.info('Waiting for comments to load')

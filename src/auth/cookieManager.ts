@@ -16,9 +16,10 @@ export class CookieManager {
     const dir = path.dirname(this.cookiePath);
     if (!fs.existsSync(dir)) {
       logger.info(`Creating directory: ${dir}`);
-      fs.mkdirSync(dir, {recursive: true});
+      fs.mkdirSync(dir, {recursive: true, mode: 0o700});
     }
-    await fs.promises.writeFile(this.cookiePath, JSON.stringify(cookies, null, 2));
+    await fs.promises.writeFile(this.cookiePath, JSON.stringify(cookies, null, 2), {mode: 0o600});
+    await fs.promises.chmod(this.cookiePath, 0o600);
     logger.info('Cookies saved successfully');
   }
 

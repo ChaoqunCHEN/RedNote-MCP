@@ -11,6 +11,11 @@ type WriteFunction = {
  * @returns A function to stop logging
  */
 export function createStdioLogger(logFilePath: string): () => void {
+  if (process.env.REDNOTE_MCP_LOG_RAW_STDIO !== '1') {
+    logger.info('Raw MCP stdio logging disabled. Set REDNOTE_MCP_LOG_RAW_STDIO=1 to opt in for debugging.')
+    return () => undefined
+  }
+
   // Store original stdio
   const originalStdoutWrite = process.stdout.write.bind(process.stdout)
   const originalStderrWrite = process.stderr.write.bind(process.stderr)

@@ -117,30 +117,8 @@ async function main(headless = false) {
     }
   )
 
-  server.registerTool(
-    'login',
-    {
-      title: 'Login',
-      description: '登录小红书账号',
-      annotations: { openWorldHint: true }
-    },
-    async () => {
-      logger.info('Starting login process')
-      const authManager = new AuthManager()
-      try {
-        await authManager.login()
-        logger.info('Login successful')
-        return {
-          content: [{ type: 'text' as const, text: '登录成功！Cookie 已保存。' }]
-        }
-      } catch (error) {
-        logger.error('Login failed:', error)
-        throw error
-      } finally {
-        await authManager.cleanup()
-      }
-    }
-  )
+  // Security hardening: do not expose the credential/session-writing login flow as an MCP tool.
+  // Use the explicit CLI command `rednote-mcp init` when a human intentionally wants to log in.
 
   // Start stdio logging
   const stopLogging = createStdioLogger(`${LOGS_DIR}/stdio.log`)
